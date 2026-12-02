@@ -1,13 +1,13 @@
 
 import './App.css'
-import Canvas from './components/Canvas'
+import GameCanvas from './components/GameCanvas'
 
 function App() {
 
 
   return (
     <>
-    <Canvas/>
+    <GameCanvas/>
     </>
   )
 }
