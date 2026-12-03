@@ -97,9 +97,8 @@ export const start = (canvas: HTMLCanvasElement, wrapper: HTMLDivElement) => {
   window.addEventListener("keyup", handleKeyUp);
   window.addEventListener("blur", handleLostFocus);
   document.addEventListener("visibilitychange", handleLostFocus);
+  
   // preloading
-
-  // loop beginning
 
   lastFrameId = requestAnimationFrame(step);
 };
@@ -108,6 +107,9 @@ export const stop = () => {
   isGameRunning = false;
   ctx = null;
   ro.disconnect();
+
+  if (lastFrameId)
+    cancelAnimationFrame(lastFrameId)
 
   window.removeEventListener("keydown", handleKeyDown);
   window.removeEventListener("keyup", handleKeyUp);
