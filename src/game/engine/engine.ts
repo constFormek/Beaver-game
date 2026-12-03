@@ -1,5 +1,6 @@
 import { CANVAS_TARGET_H, CANVAS_TARGET_W, TILE_SIZE } from "../constants";
 import type { Size } from "../types";
+import { wasActionMade } from "./controls";
 import { handleKeyDown, handleKeyUp, handleLostFocus } from "./input";
 
 //
@@ -23,8 +24,10 @@ const step = (timestamp: number) => {
 
   const elapsed = (timestamp - lastTimeStamp) / 1000;
   lastTimeStamp = timestamp;
-  console.log("elapsed: ", elapsed);
 
+    console.log("asdad")
+    console.log("czy akcja zostala wykonana: ", wasActionMade("moveUp"));
+    
   lastFrameId = requestAnimationFrame(step);
 }; 
 
@@ -97,7 +100,7 @@ export const start = (canvas: HTMLCanvasElement, wrapper: HTMLDivElement) => {
   window.addEventListener("keyup", handleKeyUp);
   window.addEventListener("blur", handleLostFocus);
   document.addEventListener("visibilitychange", handleLostFocus);
-  
+
   // preloading
 
   lastFrameId = requestAnimationFrame(step);

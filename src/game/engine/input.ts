@@ -23,3 +23,11 @@ export const handleLostFocus = (e: Event)=> {
     heldKeys = [];
     pressedKeys = [];
 }
+
+export const isKeyPressed = (code: string) => {
+    return pressedKeys.includes(code);
+}
+
+export const isKeyHeld = (code: string): boolean => {
+    return heldKeys.includes(code);
+}
