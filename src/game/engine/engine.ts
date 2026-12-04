@@ -1,5 +1,13 @@
-import { CANVAS_TARGET_H, CANVAS_TARGET_W, TILE_SIZE } from "../constants";
+import {
+  CANVAS_TARGET_H,
+  CANVAS_TARGET_W,
+  DEV_MOVING_SPEED,
+  TILE_SIZE,
+} from "../constants";
+import { clamp } from "../helpers";
 import type { Size } from "../types";
+import { world } from "../world/world";
+import { camera } from "./camera";
 import { wasActionMade } from "./controls";
 import { handleKeyDown, handleKeyUp, handleLostFocus } from "./input";
 
@@ -14,37 +22,73 @@ let internalSize: Size = {
 let isGameRunning = false;
 let lastTimeStamp: number | null = null;
 let lastFrameId: number | null = null;
+let dt: number | null = null;
 
 let ctx: CanvasRenderingContext2D | null = null;
 
+const update = () => {
+  if (!dt || !ctx) return;
+  const moveUp = () => {
+    if (!dt) return;
+    const newY = camera.y - DEV_MOVING_SPEED * dt;
+    camera.y = newY;
+  };
+
+  const moveDown = () => {
+    if (!dt) return;
+    const newY = camera.y + DEV_MOVING_SPEED * dt;
+    camera.y = newY;
+  };
+
+  const moveLeft = () => {
+    if (!dt) return;
+    const newX = camera.x - DEV_MOVING_SPEED * dt;
+    camera.x = newX;
+  };
+
+  const moveRight = () => {
+    if (!dt) return;
+    const newX = camera.x + DEV_MOVING_SPEED * dt;
+    camera.x = newX;
+  };
+
+  if (wasActionMade("moveUp")) moveUp();
+  if (wasActionMade("moveDown")) moveDown();
+  if (wasActionMade("moveLeft")) moveLeft();
+  if (wasActionMade("moveRight")) moveRight();
+
+  camera.x = clamp(camera.x, 0, world.sizeInTiles.width * TILE_SIZE - ctx.canvas.width);
+  camera.y = clamp(camera.y, 0, world.sizeInTiles.height * TILE_SIZE - ctx.canvas.height);
+};
+
 const step = (timestamp: number) => {
-  if (!isGameRunning) return;
-  
+  if (!isGameRunning || !ctx) return;
+
   if (lastTimeStamp == null) lastTimeStamp = timestamp;
 
-  const elapsed = (timestamp - lastTimeStamp) / 1000;
+  dt = (timestamp - lastTimeStamp) / 1000;
   lastTimeStamp = timestamp;
 
-    console.log("asdad")
-    console.log("czy akcja zostala wykonana: ", wasActionMade("moveUp"));
-    
+  update();
+
+  render();
+
   lastFrameId = requestAnimationFrame(step);
-}; 
+};
 
 const render = () => {
   if (!ctx) return;
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-  const tileBuffer = 1;
+  ctx.save();
 
-  const colsCount = Math.ceil(ctx.canvas.width / TILE_SIZE) + tileBuffer;
-  const rowsCount = Math.ceil(ctx.canvas.height / TILE_SIZE) + tileBuffer;
+  ctx.translate(-camera.x, -camera.y);
 
   ctx.strokeStyle = "#fff";
 
-  for (let i = 0; i < colsCount; i++) {
+  for (let i = 0; i < world.sizeInTiles.width; i++) {
     const x = TILE_SIZE * i + 0.5;
 
-    for (let j = 0; j < rowsCount; j++) {
+    for (let j = 0; j < world.sizeInTiles.height; j++) {
       const y = TILE_SIZE * j + 0.5;
 
       ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
@@ -54,6 +98,8 @@ const render = () => {
   // temporary - beaver drawing
   ctx.fillStyle = "#A7754D";
   ctx.fillRect(200, 200, 16, 32);
+
+  ctx.restore();
 };
 
 const ro = new ResizeObserver((entries) => {
@@ -82,8 +128,6 @@ const ro = new ResizeObserver((entries) => {
 
   ctx.canvas.style.width = `${displaySize.width}px`;
   ctx.canvas.style.height = `${displaySize.height}px`;
-
-  render();
 });
 
 export const start = (canvas: HTMLCanvasElement, wrapper: HTMLDivElement) => {
@@ -111,8 +155,7 @@ export const stop = () => {
   ctx = null;
   ro.disconnect();
 
-  if (lastFrameId)
-    cancelAnimationFrame(lastFrameId)
+  if (lastFrameId) cancelAnimationFrame(lastFrameId);
 
   window.removeEventListener("keydown", handleKeyDown);
   window.removeEventListener("keyup", handleKeyUp);

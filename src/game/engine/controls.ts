@@ -11,7 +11,5 @@ export const keyBinding = {
 
 export const wasActionMade = (action: Action) => {
     const validKeys = keyBinding[action];
-    let wasHeld = false;
     return validKeys.some(key => isKeyHeld(key))
-
 }
