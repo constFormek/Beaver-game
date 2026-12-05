@@ -5,11 +5,19 @@ import {
   TILE_SIZE,
 } from "../constants";
 import { clamp } from "../helpers";
-import type { Size } from "../types";
+import { spritesToLoadMap } from "../state";
+import type {
+  LoadedSprites,
+  Size,
+  SpriteName,
+  SpritesStorage,
+  SpriteState,
+} from "../types";
 import { world } from "../world/world";
 import { camera } from "./camera";
 import { wasActionMade } from "./controls";
 import { handleKeyDown, handleKeyUp, handleLostFocus } from "./input";
+import { player } from "./player";
 
 //
 let scale: number = 1;
@@ -26,30 +34,77 @@ let dt: number | null = null;
 
 let ctx: CanvasRenderingContext2D | null = null;
 
-const update = () => {
+let loadedSprites: LoadedSprites;
+
+const loadImages = async () => {
+  const promiseList: Promise<void>[] = [];
+  const spritesStorage: SpritesStorage = {};
+  const spritesToLoadArray = Object.entries(spritesToLoadMap) as [
+    SpriteName,
+    (typeof spritesToLoadMap)[SpriteName],
+  ][];
+
+  spritesToLoadArray.forEach((sprite) => {
+    const [spriteName, states] = sprite;
+    // eg. ["beaver", { "idle": ["beaver-idle-up", "beaver-idle-down"]}]
+
+    const statesToLoadArray = Object.entries(states) as [
+      SpriteState,
+      string[],
+    ][];
+    // eg. ["idle", ["beaver-idle-up", "beaver-idle-down"]]
+
+    statesToLoadArray.forEach((state) => {
+      const [stateName, fileNamesToLoad] = state;
+
+      fileNamesToLoad.forEach((fileName) => {
+        const path = `/assets/sprites/${spriteName}/${fileName}.png`;
+        const image = new Image();
+        image.src = path;
+
+        const imageObject = image.decode();
+        promiseList.push(imageObject);
+
+        spritesStorage[spriteName] ??= {};
+        spritesStorage[spriteName][stateName] ??= {};
+        spritesStorage[spriteName][stateName][fileName] = image;
+        console.log(spritesStorage);
+      });
+    });
+  });
+  await Promise.all(promiseList);
+
+  return spritesStorage as LoadedSprites;
+};
+
+const update = (ctx: CanvasRenderingContext2D) => {
   if (!dt || !ctx) return;
   const moveUp = () => {
     if (!dt) return;
-    const newY = camera.y - DEV_MOVING_SPEED * dt;
-    camera.y = newY;
+    const newY = player.y - DEV_MOVING_SPEED * dt;
+    player.y = newY;
+    player.direction = "beaver-idle-up"
   };
 
   const moveDown = () => {
     if (!dt) return;
-    const newY = camera.y + DEV_MOVING_SPEED * dt;
-    camera.y = newY;
+    const newY = player.y + DEV_MOVING_SPEED * dt;
+    player.y = newY;
+    player.direction = "beaver-idle-down"
   };
 
   const moveLeft = () => {
     if (!dt) return;
-    const newX = camera.x - DEV_MOVING_SPEED * dt;
-    camera.x = newX;
+    const newX = player.x - DEV_MOVING_SPEED * dt;
+    player.x = newX;
+    player.direction = "beaver-idle-left"
   };
 
   const moveRight = () => {
     if (!dt) return;
-    const newX = camera.x + DEV_MOVING_SPEED * dt;
-    camera.x = newX;
+    const newX = player.x + DEV_MOVING_SPEED * dt;
+    player.x = newX;
+    player.direction = "beaver-idle-right"
   };
 
   if (wasActionMade("moveUp")) moveUp();
@@ -57,8 +112,16 @@ const update = () => {
   if (wasActionMade("moveLeft")) moveLeft();
   if (wasActionMade("moveRight")) moveRight();
 
-  camera.x = clamp(camera.x, 0, world.sizeInTiles.width * TILE_SIZE - ctx.canvas.width);
-  camera.y = clamp(camera.y, 0, world.sizeInTiles.height * TILE_SIZE - ctx.canvas.height);
+  player.x = clamp(
+    player.x,
+    0,
+    world.sizeInTiles.width * TILE_SIZE - ctx.canvas.width,
+  );
+  player.y = clamp(
+    player.y,
+    0,
+    world.sizeInTiles.height * TILE_SIZE - ctx.canvas.height,
+  );
 };
 
 const step = (timestamp: number) => {
@@ -69,22 +132,21 @@ const step = (timestamp: number) => {
   dt = (timestamp - lastTimeStamp) / 1000;
   lastTimeStamp = timestamp;
 
-  update();
+  update(ctx);
 
-  render();
-
+  render(ctx);
   lastFrameId = requestAnimationFrame(step);
 };
 
-const render = () => {
-  if (!ctx) return;
+const render = (ctx: CanvasRenderingContext2D) => {
+  // reset state
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+
   ctx.save();
 
   ctx.translate(-camera.x, -camera.y);
 
-  ctx.strokeStyle = "#fff";
-
+  // grid loading
   for (let i = 0; i < world.sizeInTiles.width; i++) {
     const x = TILE_SIZE * i + 0.5;
 
@@ -95,9 +157,12 @@ const render = () => {
     }
   }
 
-  // temporary - beaver drawing
-  ctx.fillStyle = "#A7754D";
-  ctx.fillRect(200, 200, 16, 32);
+  // beaver loading
+  ctx.drawImage(
+    loadedSprites[player.sprite]["idle"][player.direction],
+    player.x,
+    player.y,
+  );
 
   ctx.restore();
 };
@@ -130,29 +195,46 @@ const ro = new ResizeObserver((entries) => {
   ctx.canvas.style.height = `${displaySize.height}px`;
 });
 
-export const start = (canvas: HTMLCanvasElement, wrapper: HTMLDivElement) => {
-  if (isGameRunning) return;
+export const initializeGame = async (
+  canvas: HTMLCanvasElement,
+  wrapper: HTMLDivElement,
+): Promise<void> => {
   ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Ctx cannot be null");
 
-  isGameRunning = true;
-
   ro.observe(wrapper);
 
-  // input listeners
+  try {
+    loadedSprites = await loadImages();
+    console.log(loadedSprites);
+  } catch (error) {
+    isGameRunning = false;
+    console.error(error);
+  }
+
+  // something in here is fucked up so enable strict mode later
+
+  //initialize game objects
+
   window.addEventListener("keydown", handleKeyDown);
   window.addEventListener("keyup", handleKeyUp);
   window.addEventListener("blur", handleLostFocus);
   document.addEventListener("visibilitychange", handleLostFocus);
 
-  // preloading
+  // render the first frame
+  render(ctx);
+  // return the promise
+  return;
+};
 
+export const startGame = () => {
+  isGameRunning = true;
+  lastTimeStamp = null;
   lastFrameId = requestAnimationFrame(step);
 };
 
-export const stop = () => {
+export const stopGame = () => {
   isGameRunning = false;
-  ctx = null;
   ro.disconnect();
 
   if (lastFrameId) cancelAnimationFrame(lastFrameId);
