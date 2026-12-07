@@ -1,12 +1,9 @@
-import {
-  CANVAS_TARGET_H,
-  CANVAS_TARGET_W,
-  DEV_MOVING_SPEED,
-  TILE_SIZE,
-} from "../constants";
+import { CANVAS_TARGET_H, CANVAS_TARGET_W, TILE_SIZE } from "../constants";
+import { ENTITY_DEFS } from "../entities/definitions";
 import { clamp } from "../helpers";
 import { spritesToLoadMap } from "../state";
 import type {
+  Entity,
   LoadedSprites,
   Size,
   SpriteName,
@@ -25,6 +22,14 @@ let internalSize: Size = {
   width: 1,
   height: 1,
 };
+
+const deadzoneMargin = 6 * TILE_SIZE; // 72px
+const deadzone = {
+  width: 200,
+  height: 200,
+  x: camera.x + deadzoneMargin * 2,
+  y: camera.y + deadzoneMargin * 2,
+};
 // this belongs elsewhere
 
 let isGameRunning = false;
@@ -39,89 +44,110 @@ let loadedSprites: LoadedSprites;
 const loadImages = async () => {
   const promiseList: Promise<void>[] = [];
   const spritesStorage: SpritesStorage = {};
-  const spritesToLoadArray = Object.entries(spritesToLoadMap) as [
+
+  const loadImage = async (src: string) => {
+    const img = new Image();
+    img.src = src;
+    try {
+      await img.decode();
+    } catch (error) {
+      throw new Error(`Failed to load sprite: ${src}`, { cause: error });
+    }
+    return img;
+  };
+
+  const spriteEntries = Object.entries(spritesToLoadMap) as [
     SpriteName,
     (typeof spritesToLoadMap)[SpriteName],
   ][];
 
-  spritesToLoadArray.forEach((sprite) => {
-    const [spriteName, states] = sprite;
-    // eg. ["beaver", { "idle": ["beaver-idle-up", "beaver-idle-down"]}]
+  for (const [spriteName, states] of spriteEntries) {
+    const stateEntries = Object.entries(states) as [SpriteState, string[]][];
 
-    const statesToLoadArray = Object.entries(states) as [
-      SpriteState,
-      string[],
-    ][];
-    // eg. ["idle", ["beaver-idle-up", "beaver-idle-down"]]
-
-    statesToLoadArray.forEach((state) => {
-      const [stateName, fileNamesToLoad] = state;
-
-      fileNamesToLoad.forEach((fileName) => {
-        const path = `/assets/sprites/${spriteName}/${fileName}.png`;
-        const image = new Image();
-        image.src = path;
-
-        const imageObject = image.decode();
-        promiseList.push(imageObject);
+    for (const [stateName, fileNames] of stateEntries) {
+      for (const fileName of fileNames) {
+        const image = await loadImage(
+          `/assets/sprites/${spriteName}/${fileName}.png`,
+        );
 
         spritesStorage[spriteName] ??= {};
         spritesStorage[spriteName][stateName] ??= {};
         spritesStorage[spriteName][stateName][fileName] = image;
-        console.log(spritesStorage);
-      });
-    });
-  });
+      }
+    }
+  }
   await Promise.all(promiseList);
 
   return spritesStorage as LoadedSprites;
 };
 
+const moveEntity = (
+  entity: Entity,
+  dt: number,
+  velocityX: number,
+  velocityY: number,
+) => {
+  const { speed, hitbox } = ENTITY_DEFS["beaver"];
+
+  const magnitude = Math.sqrt(velocityX ** 2 + velocityY ** 2);
+
+  if (magnitude > 0) {
+    velocityX /= magnitude;
+    velocityY /= magnitude;
+  }
+
+  entity.x += velocityX * speed * dt;
+  entity.y += velocityY * speed * dt;
+
+  const maxX = world.sizeInPx.width - hitbox.offsetX - hitbox.width;
+  const maxY = world.sizeInPx.height - hitbox.offsetY - hitbox.height;
+  const minX = -hitbox.offsetX;
+  const minY = -hitbox.offsetY;
+  entity.x = clamp(entity.x, minX, maxX);
+  entity.y = clamp(entity.y, minY, maxY);
+};
+
 const update = (ctx: CanvasRenderingContext2D) => {
   if (!dt || !ctx) return;
-  const moveUp = () => {
-    if (!dt) return;
-    const newY = player.y - DEV_MOVING_SPEED * dt;
-    player.y = newY;
-    player.direction = "beaver-idle-up"
+  let velocityX = 0;
+  let velocityY = 0;
+
+  if (wasActionMade("moveUp")) velocityY -= 1;
+  if (wasActionMade("moveDown")) velocityY += 1;
+  if (wasActionMade("moveLeft")) velocityX -= 1;
+  if (wasActionMade("moveRight")) velocityX += 1;
+
+  moveEntity(player, dt, velocityX, velocityY);
+
+  const checkForOvershoot = () => {
+    const hitbox = ENTITY_DEFS[player.type].hitbox;
+    const minX = deadzone.x;
+    const maxX = deadzone.width + deadzone.x;
+    const minY = deadzone.y;
+    const maxY = deadzone.height + deadzone.y;
+
+    const rightEdge = deadzone.x + deadzone.width;
+
+    if (
+      player.x + hitbox.offsetX < minX ||
+      player.x + hitbox.width + hitbox.offsetX > maxX
+    ) {
+      const xLeftOvershoot = player.x + hitbox.offsetX - deadzone.x 
+      const xRightOvershoot = 100 + hitbox.width - deadzone.width + deadzone.x;
+      console.log("chyba wyjebalo z lewej x o: ", xLeftOvershoot);
+      console.log("chyba wyjebalo z prawej x o: ", xRightOvershoot);
+    }
+    if (
+      player.y + hitbox.offsetY < minY ||
+      player.y + hitbox.height + hitbox.offsetY > maxY
+    ) {
+      const yOvershoot = player.y  - maxY;
+
+      console.log("chyba wyjebalo y o: ", yOvershoot);
+    }
   };
 
-  const moveDown = () => {
-    if (!dt) return;
-    const newY = player.y + DEV_MOVING_SPEED * dt;
-    player.y = newY;
-    player.direction = "beaver-idle-down"
-  };
-
-  const moveLeft = () => {
-    if (!dt) return;
-    const newX = player.x - DEV_MOVING_SPEED * dt;
-    player.x = newX;
-    player.direction = "beaver-idle-left"
-  };
-
-  const moveRight = () => {
-    if (!dt) return;
-    const newX = player.x + DEV_MOVING_SPEED * dt;
-    player.x = newX;
-    player.direction = "beaver-idle-right"
-  };
-
-  if (wasActionMade("moveUp")) moveUp();
-  if (wasActionMade("moveDown")) moveDown();
-  if (wasActionMade("moveLeft")) moveLeft();
-  if (wasActionMade("moveRight")) moveRight();
-
-  player.x = clamp(
-    player.x,
-    0,
-    world.sizeInTiles.width * TILE_SIZE - ctx.canvas.width,
-  );
-  player.y = clamp(
-    player.y,
-    0,
-    world.sizeInTiles.height * TILE_SIZE - ctx.canvas.height,
-  );
+  checkForOvershoot();
 };
 
 const step = (timestamp: number) => {
@@ -130,6 +156,7 @@ const step = (timestamp: number) => {
   if (lastTimeStamp == null) lastTimeStamp = timestamp;
 
   dt = (timestamp - lastTimeStamp) / 1000;
+  dt = Math.min(dt, 0.05);
   lastTimeStamp = timestamp;
 
   update(ctx);
@@ -146,7 +173,7 @@ const render = (ctx: CanvasRenderingContext2D) => {
 
   ctx.translate(-camera.x, -camera.y);
 
-  // grid loading
+  // debug grid
   for (let i = 0; i < world.sizeInTiles.width; i++) {
     const x = TILE_SIZE * i + 0.5;
 
@@ -159,11 +186,22 @@ const render = (ctx: CanvasRenderingContext2D) => {
 
   // beaver loading
   ctx.drawImage(
-    loadedSprites[player.sprite]["idle"][player.direction],
-    player.x,
-    player.y,
+    loadedSprites[player.type]["idle"]["beaver-idle-right"],
+    Math.round(player.x),
+    Math.round(player.y),
   );
 
+  // debug hitbox
+  const { hitbox } = ENTITY_DEFS["beaver"];
+  ctx.strokeStyle = "red";
+  ctx.strokeRect(
+    Math.round(player.x) + hitbox.offsetX,
+    Math.round(player.y) + hitbox.offsetY,
+    hitbox.width,
+    hitbox.height,
+  );
+
+  ctx.strokeRect(deadzone.x, deadzone.y, deadzone.width, deadzone.height);
   ctx.restore();
 };
 
@@ -204,15 +242,7 @@ export const initializeGame = async (
 
   ro.observe(wrapper);
 
-  try {
-    loadedSprites = await loadImages();
-    console.log(loadedSprites);
-  } catch (error) {
-    isGameRunning = false;
-    console.error(error);
-  }
-
-  // something in here is fucked up so enable strict mode later
+  loadedSprites = await loadImages();
 
   //initialize game objects
 
@@ -228,6 +258,7 @@ export const initializeGame = async (
 };
 
 export const startGame = () => {
+  if (isGameRunning) return;
   isGameRunning = true;
   lastTimeStamp = null;
   lastFrameId = requestAnimationFrame(step);
