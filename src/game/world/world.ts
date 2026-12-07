@@ -15,7 +15,11 @@ export const world: World = {
     camera: {
         x: player.x,
         y: player.y,
+    },
+    deadzone: {
+        x: camera.x + 72,
+        y: camera.y + 72,
+        width: 200,
+        height: 200,
     }
 }
-
-console.log(camera)

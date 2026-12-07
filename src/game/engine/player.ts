@@ -1,8 +1,8 @@
 import type { Entity } from "../types";
 
 export const player: Entity = {
-  x: 0,
-  y: 0,
+  x: 100,
+  y: 100,
   type: "beaver",
   facing: "up"
 };

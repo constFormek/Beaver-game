@@ -20,7 +20,13 @@ export interface Player {
 export interface World {
   sizeInTiles: Size;
   sizeInPx: Size
-  camera: Camera
+  camera: Camera;
+  deadzone: {
+    x: number;
+    y: number,
+    width: number,
+    height: number
+  }
 }
 
 

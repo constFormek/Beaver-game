@@ -24,12 +24,7 @@ let internalSize: Size = {
 };
 
 const deadzoneMargin = 6 * TILE_SIZE; // 72px
-const deadzone = {
-  width: 200,
-  height: 200,
-  x: camera.x + deadzoneMargin * 2,
-  y: camera.y + deadzoneMargin * 2,
-};
+
 // this belongs elsewhere
 
 let isGameRunning = false;
@@ -121,19 +116,20 @@ const update = (ctx: CanvasRenderingContext2D) => {
 
   const checkForOvershoot = () => {
     const hitbox = ENTITY_DEFS[player.type].hitbox;
-    const minX = deadzone.x;
-    const maxX = deadzone.width + deadzone.x;
-    const minY = deadzone.y;
-    const maxY = deadzone.height + deadzone.y;
+    const minX = world.deadzone.x;
+    const maxX = world.deadzone.width + world.deadzone.x;
+    const minY = world.deadzone.y;
+    const maxY = world.deadzone.height + world.deadzone.y;
 
-    const rightEdge = deadzone.x + deadzone.width;
+    //const rightEdge = deadzone.x + deadzone.width;
+    
 
     if (
       player.x + hitbox.offsetX < minX ||
       player.x + hitbox.width + hitbox.offsetX > maxX
     ) {
-      const xLeftOvershoot = player.x + hitbox.offsetX - deadzone.x 
-      const xRightOvershoot = 100 + hitbox.width - deadzone.width + deadzone.x;
+      const xLeftOvershoot = player.x + hitbox.offsetX - world.deadzone.x 
+      const xRightOvershoot = 100 + hitbox.width - world.deadzone.width + world.deadzone.x;
       console.log("chyba wyjebalo z lewej x o: ", xLeftOvershoot);
       console.log("chyba wyjebalo z prawej x o: ", xRightOvershoot);
     }
@@ -145,6 +141,13 @@ const update = (ctx: CanvasRenderingContext2D) => {
 
       console.log("chyba wyjebalo y o: ", yOvershoot);
     }
+
+    const offsetX = player.x - camera.x
+    const offsetY = player.y - camera.y;
+    const overshootX = offsetX - clamp(offsetX, -world.deadzone.width, world.deadzone.width)
+    const overshootY = offsetY - clamp(offsetY, -world.deadzone.width, world.deadzone.height)
+    camera.x += overshootX
+    camera.y += overshootY
   };
 
   checkForOvershoot();
@@ -201,7 +204,7 @@ const render = (ctx: CanvasRenderingContext2D) => {
     hitbox.height,
   );
 
-  ctx.strokeRect(deadzone.x, deadzone.y, deadzone.width, deadzone.height);
+  ctx.strokeRect(world.deadzone.x, world.deadzone.y, world.deadzone.width, world.deadzone.height);
   ctx.restore();
 };
 
