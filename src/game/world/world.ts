@@ -1,6 +1,6 @@
 import { TILE_SIZE } from "../constants";
-import { camera } from "../engine/camera";
-import { player } from "../engine/player";
+
+import { player } from "../state";
 import type { World } from "../types";
 
 export const world: World = {
@@ -16,10 +16,5 @@ export const world: World = {
         x: player.x,
         y: player.y,
     },
-    deadzone: {
-        x: camera.x + 72,
-        y: camera.y + 72,
-        width: 200,
-        height: 200,
-    }
+
 }
