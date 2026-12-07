@@ -2,15 +2,14 @@ import "./App.css";
 import GameCanvas from "./components/GameCanvas";
 import { useState } from "react";
 
-
 export type AppState = "menu" | "loading" | "playing" | "error";
 
 function App() {
   const [appState, setAppState] = useState<AppState>("menu");
-  const [shouldStart, setShouldStart] = useState(false);
-  
+  const [attempt, setAttempt] = useState<number>(0);
+
   const handleClick = () => {
-    setShouldStart(true);
+    setAttempt((prev) => prev + 1);
     setAppState("loading");
   };
 
@@ -35,13 +34,19 @@ function App() {
       {appState === "error" && (
         <div className="relative z-50">
           Something went wrong while loading the game.
-          <button className="cursor-pointer" type="button" onClick={() => setAppState("menu")}>
+          <button
+            className="cursor-pointer"
+            type="button"
+            onClick={() => {
+              setAppState("menu");
+            }}
+          >
             Back to menu
           </button>
         </div>
       )}
 
-      <GameCanvas shouldStart={shouldStart} setAppState={setAppState} />
+      <GameCanvas attempt={attempt} setAppState={setAppState} />
     </div>
   );
 }

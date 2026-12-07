@@ -1,54 +1,45 @@
-import { useRef, useEffect, useCallback } from "react";
+import { useRef, useEffect } from "react";
 import { initializeGame, startGame, stopGame } from "../game/engine/engine";
 import type { AppState } from "../App";
 
 interface GameCanvasProps {
-  shouldStart: boolean;
+  attempt: number;
   setAppState: React.Dispatch<React.SetStateAction<AppState>>;
 }
-const GameCanvas = ({ shouldStart, setAppState }: GameCanvasProps) => {
+const GameCanvas = ({ attempt, setAppState }: GameCanvasProps) => {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const handleGameInitialization = useCallback(
-    async (canvas: HTMLCanvasElement, wrapper: HTMLDivElement) => {
+  useEffect(() => {
+    if (attempt === 0) return;
+
+    const canvas = canvasRef.current;
+    const wrapper = wrapperRef.current;
+
+    if (!canvas || !wrapper) return;
+
+    let cancelled = false;
+
+    const run = async () => {
       try {
         await initializeGame(canvas, wrapper);
+        if (cancelled) return;
         setAppState("playing");
         startGame();
       } catch (error) {
+        if (cancelled) return;
         console.error("Game initialization failed: ", error);
         setAppState("error");
       }
-    },
-    [setAppState],
-  );
+    };
 
-  useEffect(() => {
-    if (!shouldStart) return;
-
-    const canvas = canvasRef.current;
-    const wrapper = wrapperRef.current;
-
-    if (!canvas || !wrapper) return;
-
-    handleGameInitialization(canvas, wrapper);
+    run();
 
     return () => {
+      cancelled = true;
       stopGame();
     };
-  }, [shouldStart, handleGameInitialization]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const wrapper = wrapperRef.current;
-
-    if (!canvas || !wrapper) return;
-
-    return () => {
-      stopGame();
-    };
-  }, []);
+  }, [attempt, setAppState]);
 
   return (
     <div
