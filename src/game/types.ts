@@ -1,3 +1,5 @@
+import type { keyBinding } from "./engine/controls";
+import type { interactions } from "./engine/interactions";
 import type { ENTITY_DEFS } from "./entities/definitions";
 import type { spritesToLoadMap } from "./state";
 
@@ -51,14 +53,17 @@ export type Hitbox = {
   width: number;
   height: number;
 };
-export type Shadow = { radiusX: number; radiusY: number, offsetY: number };
+export type Shadow = { radiusX: number; radiusY: number; offsetY: number };
 
 export type EntityDef = {
   sprite: SpriteName;
   speed: number;
   hitbox: Hitbox;
   shadow: Shadow;
-  scale: number
+  scale: number;
+  interactable?: boolean,
+  interaction?: InteractionType,
+  resourceType?: Resource
 };
 
 export type Entity = {
@@ -66,4 +71,19 @@ export type Entity = {
   x: number;
   y: number;
   facingDirection: "up" | "down" | "left" | "right";
+  resources?: {
+    food: number,
+    wood: number
+  }
 };
+
+export type RectangleEdges = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
+
+export type Resource = "food" | "wood"
+export type InputAction = keyof typeof keyBinding;
+export type InteractionType = keyof typeof interactions
