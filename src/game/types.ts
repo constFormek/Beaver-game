@@ -36,7 +36,6 @@ export type SpritesStorage = Partial<
     Partial<Record<SpriteState, Record<string, HTMLImageElement>>>
   >
 >;
-
 export type LoadedSprites = Record<
   SpriteName,
   Record<SpriteState, Record<string, HTMLImageElement>>
@@ -69,7 +68,10 @@ export type Entity = {
   };
 };
 
-export type LoadedTiles = Record<TileId, string[]>;
+export type TilesStorage = Partial<
+  Record<TileId, Record<string, HTMLImageElement>>
+>;
+export type LoadedTiles = Record<TileId, Record<string, HTMLImageElement>>;
 export type TilesToLoad = Record<number, string[]>;
 export type TileId = keyof typeof tilesToLoadMap;
 export type TileDef = {

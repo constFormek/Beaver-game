@@ -1,11 +1,11 @@
 import { TILE_SIZE } from "../constants";
-import { ENTITY_DEFS, TILE_DEFS } from "../entities/definitions";
+import { ENTITY_DEFS } from "../entities/definitions";
 import { updateHarvesting } from "../features/harvesting";
-import { player, entities, viewport, interactionState } from "../state";
+import { player, entities, interactionState } from "../state";
 import type { EntityDef } from "../types";
 import { world } from "../world/world";
-import { initializeAssets } from "./assets";
-import { checkForOvershoot, clampCameraToWorld, getDeadzone } from "./camera";
+import { initializeAssets, loadedTiles, tilesToLoadMap } from "./assets";
+import { checkForOvershoot, clampCameraToWorld } from "./camera";
 import { isActionHeld, isActionPressed } from "./controls";
 import {
   clearPressedKeys,
@@ -82,27 +82,24 @@ const step = (timestamp: number) => {
 };
 
 const render = (ctx: CanvasRenderingContext2D) => {
-  // reset state
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.imageSmoothingEnabled = false;
   ctx.save();
 
   ctx.translate(-Math.round(world.camera.x), -Math.round(world.camera.y));
 
-  // debug grid
   for (let i = 0; i < world.tiles.length; i++) {
-    const tileX = TILE_SIZE * i;
+    const tileY = TILE_SIZE * i;
 
     for (let j = 0; j < world.tiles[i].length; j++) {
-      const tileY = TILE_SIZE * j;
+      const tileId = world.tiles[i][j];
+      const fileName = tilesToLoadMap[tileId][0];
+      const img = loadedTiles[tileId][fileName];
 
-      const tileColor =
-        TILE_DEFS[world.tiles[i][j]].sprite === 0 ? "green" : "blue";
-      ctx.fillStyle = tileColor;
-      ctx.fillRect(tileX, tileY, TILE_SIZE, TILE_SIZE);
+      const tileX = TILE_SIZE * j;
+      ctx.drawImage(img, tileX, tileY, TILE_SIZE, TILE_SIZE);
     }
   }
-  // debug grid
 
   entities.sort((a, b) => getSortY(a) - getSortY(b));
 
@@ -110,13 +107,9 @@ const render = (ctx: CanvasRenderingContext2D) => {
     renderEntity({
       ctx,
       entity,
-      drawHitbox: true,
       drawInteractionZone: entity === interactionState.target,
     });
   });
-
-  const deadzone = getDeadzone(world.camera, viewport.internalSize);
-  ctx.strokeRect(deadzone.x, deadzone.y, deadzone.width, deadzone.height);
 
   ctx.restore();
 };
