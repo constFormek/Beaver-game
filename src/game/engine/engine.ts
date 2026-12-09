@@ -1,5 +1,5 @@
 import { TILE_SIZE } from "../constants";
-import { ENTITY_DEFS } from "../entities/definitions";
+import { ENTITY_DEFS, TILE_DEFS } from "../entities/definitions";
 import { updateHarvesting } from "../features/harvesting";
 import { player, entities, viewport, interactionState } from "../state";
 import type { EntityDef } from "../types";
@@ -31,10 +31,18 @@ const update = (ctx: CanvasRenderingContext2D) => {
   let velocityX = 0;
   let velocityY = 0;
 
-  if (isActionHeld("moveUp")) velocityY -= 1;
-  if (isActionHeld("moveDown")) velocityY += 1;
-  if (isActionHeld("moveLeft")) velocityX -= 1;
-  if (isActionHeld("moveRight")) velocityX += 1;
+  if (isActionHeld("moveUp")) {
+    velocityY -= 1;
+  }
+  if (isActionHeld("moveDown")) {
+    velocityY += 1;
+  }
+  if (isActionHeld("moveLeft")) {
+    velocityX -= 1;
+  }
+  if (isActionHeld("moveRight")) {
+    velocityX += 1;
+  }
 
   moveEntity(player, dt, velocityX, velocityY);
 
@@ -42,8 +50,8 @@ const update = (ctx: CanvasRenderingContext2D) => {
 
   updateHarvesting(dt);
   if (interactionState.target) {
-    const defitinition: EntityDef = ENTITY_DEFS[interactionState.target.type];
-    const { interaction } = defitinition;
+    const definition: EntityDef = ENTITY_DEFS[interactionState.target.type];
+    const { interaction } = definition;
     if (interaction) {
       if (isActionPressed(interaction))
         interactions[interaction](player, interactionState.target);
@@ -76,19 +84,22 @@ const step = (timestamp: number) => {
 const render = (ctx: CanvasRenderingContext2D) => {
   // reset state
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-
+  ctx.imageSmoothingEnabled = false;
   ctx.save();
 
-  ctx.translate(-world.camera.x, -world.camera.y);
+  ctx.translate(-Math.round(world.camera.x), -Math.round(world.camera.y));
 
   // debug grid
-  for (let i = 0; i < world.sizeInTiles.width; i++) {
-    const x = TILE_SIZE * i + 0.5;
+  for (let i = 0; i < world.tiles.length; i++) {
+    const tileX = TILE_SIZE * i;
 
-    for (let j = 0; j < world.sizeInTiles.height; j++) {
-      const y = TILE_SIZE * j + 0.5;
+    for (let j = 0; j < world.tiles[i].length; j++) {
+      const tileY = TILE_SIZE * j;
 
-      ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
+      const tileColor =
+        TILE_DEFS[world.tiles[i][j]].sprite === 0 ? "green" : "blue";
+      ctx.fillStyle = tileColor;
+      ctx.fillRect(tileX, tileY, TILE_SIZE, TILE_SIZE);
     }
   }
   // debug grid

@@ -1,6 +1,6 @@
 import { ENTITY_DEFS } from "../entities/definitions";
 import { clamp } from "../helpers";
-import type { Entity } from "../types";
+import type { Entity, EntityDef } from "../types";
 import { world } from "../world/world";
 import { checkCollision } from "./collisions";
 
@@ -10,7 +10,17 @@ export const moveEntity = (
   velocityX: number,
   velocityY: number,
 ) => {
-  const { speed, hitbox } = ENTITY_DEFS["beaver"];
+  const definition: EntityDef = ENTITY_DEFS[entity.type];
+  const { speed, hitbox } = definition;
+  if (!speed) return;
+
+  if (entity.facingDirection) {
+    if (velocityX > 0) entity.facingDirection = "right";
+    else if (velocityX < 0) entity.facingDirection = "left";
+
+    if (velocityY > 0) entity.facingDirection = "down";
+    else if (velocityY < 0) entity.facingDirection = "up";
+  }
 
   const magnitude = Math.sqrt(velocityX ** 2 + velocityY ** 2);
 

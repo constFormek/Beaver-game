@@ -1,6 +1,6 @@
 import { ENTITY_DEFS } from "../entities/definitions";
 import { entities } from "../state";
-import type { Entity, RectangleEdges } from "../types";
+import type { Entity, EntityDef, RectangleEdges } from "../types";
 
 export const checkCollision = (entity: Entity): boolean => {
   const entityHitbox = getHitbox(entity);
@@ -8,6 +8,11 @@ export const checkCollision = (entity: Entity): boolean => {
   return entities.some((entityToCheck) => {
     if (entity === entityToCheck) return false;
 
+    const definition: EntityDef = ENTITY_DEFS[entityToCheck.type];
+    const { solid } = definition;
+
+    if (!solid) return false; 
+    
     const checkedEntityHitbox = getHitbox(entityToCheck);
 
     return doesOverlap(entityHitbox, checkedEntityHitbox);

@@ -23,7 +23,6 @@ export const harvestTree = (actor: Entity, target: Entity) => {
       type: "branch",
       x: target.x - 50,
       y: target.y,
-      facingDirection: "up",
     };
 
     entities.push(branch);

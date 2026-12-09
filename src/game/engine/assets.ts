@@ -1,12 +1,42 @@
-import { spritesToLoadMap } from "../state";
 import type {
   LoadedSprites,
   SpriteName,
   SpritesStorage,
   SpriteState,
+  SpriteToLoad,
+  TilesToLoad,
 } from "../types";
 
 export let loadedSprites: LoadedSprites;
+
+export const spritesToLoadMap = {
+  beaver: {
+    idle: [
+      "beaver-idle-up",
+      "beaver-idle-down",
+      "beaver-idle-right",
+      "beaver-idle-left",
+    ],
+    animate: [],
+  },
+  tree: {
+    idle: ["tree-idle"],
+    animate: [],
+  },
+  branch: {
+    idle: ["branch-idle"],
+    animate: [],
+  },
+  trunk: {
+    idle: ["trunk-idle"],
+    animate: [],
+  },
+} as const satisfies SpriteToLoad;
+
+export const tilesToLoadMap = {
+  0: ["grass-"],
+  1: ["water-1"],
+} as const satisfies TilesToLoad;
 
 export const initializeAssets = async () => {
   loadedSprites = await loadImages();

@@ -20,29 +20,32 @@ export const renderEntity = ({
   drawHitbox?: boolean;
   drawInteractionZone?: boolean;
 }) => {
-  const spriteName = ENTITY_DEFS[entity.type].sprite;
-  const { hitbox, shadow, scale } = ENTITY_DEFS[entity.type];
+  const definition: EntityDef = ENTITY_DEFS[entity.type];
+  const { hitbox, shadow, scale, sprite, interaction } = definition;
   ctx.beginPath();
 
   // shadow
-  ctx.ellipse(
-    entity.x + (hitbox.offsetX + hitbox.width / 2) * scale,
-    entity.y + (hitbox.offsetY + hitbox.height / 2 + shadow.offsetY) * scale,
-    shadow.radiusX,
-    shadow.radiusY,
-    0,
-    0,
-    Math.PI * 2,
-  );
+  if (shadow) {
+    ctx.ellipse(
+      entity.x + (hitbox.offsetX + hitbox.width / 2) * scale,
+      entity.y + (hitbox.offsetY + hitbox.height / 2 + shadow.offsetY) * scale,
+      shadow.radiusX,
+      shadow.radiusY,
+      0,
+      0,
+      Math.PI * 2,
+    );
+  }
 
   ctx.fillStyle = "rgba(0, 0, 0, 0.2)";
   ctx.fill();
   //shadow
 
-  const img =
-    loadedSprites[spriteName]["idle"][
-      `${spriteName}-idle-${entity.facingDirection}`
-    ];
+  const directionSuffix = entity.facingDirection
+    ? `-${entity.facingDirection}`
+    : "";
+
+  const img = loadedSprites[sprite]["idle"][`${sprite}-idle${directionSuffix}`];
 
   ctx.drawImage(img, entity.x, entity.y, img.width * scale, img.height * scale);
 
@@ -58,10 +61,7 @@ export const renderEntity = ({
     ctx.strokeStyle = "#000";
   }
 
-  const defitinition: EntityDef = ENTITY_DEFS[entity.type];
-  const { interactable } = defitinition;
-
-  if (drawInteractionZone && interactable) {
+  if (drawInteractionZone && interaction) {
     ctx.strokeStyle = "green";
     const rectangle = getInteractionZone(entity);
     const width = rectangle.right - rectangle.left;

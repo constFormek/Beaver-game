@@ -38,6 +38,7 @@ const GameCanvas = ({ attempt, setAppState }: GameCanvasProps) => {
     return () => {
       cancelled = true;
       stopGame();
+      setAppState("menu")
     };
   }, [attempt, setAppState]);
 
