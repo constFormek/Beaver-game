@@ -1,10 +1,10 @@
-import { TILE_SIZE } from "../constants";
 import { ENTITY_DEFS } from "../entities/definitions";
 import { updateHarvesting } from "../features/harvesting";
 import { player, entities, interactionState } from "../state";
 import type { EntityDef } from "../types";
-import { world } from "../world/world";
-import { initializeAssets, loadedTiles, tilesToLoadMap } from "./assets";
+import { world } from "../world";
+import { animateEntity } from "./animate";
+import { initializeAssets } from "./assets";
 import { checkForOvershoot, clampCameraToWorld } from "./camera";
 import { isActionHeld, isActionPressed } from "./controls";
 import {
@@ -13,9 +13,14 @@ import {
   handleKeyUp,
   handleLostFocus,
 } from "./input";
-import { getInteractableObjects, interactions } from "./interactions";
+import { getInteractableObjects, interactionHandlers } from "./interactions";
 import { moveEntity } from "./movement";
-import { getSortY, renderEntity } from "./rendering";
+import {
+  generateVariations,
+  getSortY,
+  renderEntity,
+  renderWorld,
+} from "./rendering";
 import { destroyViewport, initializeViewport } from "./viewport";
 
 let isGameRunning = false;
@@ -28,33 +33,23 @@ let ctx: CanvasRenderingContext2D | null = null;
 
 const update = (ctx: CanvasRenderingContext2D) => {
   if (!dt || !ctx) return;
-  let velocityX = 0;
-  let velocityY = 0;
 
-  if (isActionHeld("moveUp")) {
-    velocityY -= 1;
-  }
-  if (isActionHeld("moveDown")) {
-    velocityY += 1;
-  }
-  if (isActionHeld("moveLeft")) {
-    velocityX -= 1;
-  }
-  if (isActionHeld("moveRight")) {
-    velocityX += 1;
-  }
-
-  moveEntity(player, dt, velocityX, velocityY);
+  updateWorld(dt);
 
   interactionState.target = getInteractableObjects(player)[0] ?? null;
 
   updateHarvesting(dt);
   if (interactionState.target) {
-    const definition: EntityDef = ENTITY_DEFS[interactionState.target.type];
-    const { interaction } = definition;
-    if (interaction) {
-      if (isActionPressed(interaction))
-        interactions[interaction](player, interactionState.target);
+    const definition: EntityDef = ENTITY_DEFS[interactionState.target.id];
+    const { interactions } = definition;
+
+    if (interactions) {
+      for (const interaction of interactions) {
+        if (isActionPressed(interaction)) {
+          interactionHandlers[interaction](player, interactionState.target);
+          break;
+        }
+      }
     }
   }
 
@@ -88,18 +83,7 @@ const render = (ctx: CanvasRenderingContext2D) => {
 
   ctx.translate(-Math.round(world.camera.x), -Math.round(world.camera.y));
 
-  for (let i = 0; i < world.tiles.length; i++) {
-    const tileY = TILE_SIZE * i;
-
-    for (let j = 0; j < world.tiles[i].length; j++) {
-      const tileId = world.tiles[i][j];
-      const fileName = tilesToLoadMap[tileId][0];
-      const img = loadedTiles[tileId][fileName];
-
-      const tileX = TILE_SIZE * j;
-      ctx.drawImage(img, tileX, tileY, TILE_SIZE, TILE_SIZE);
-    }
-  }
+  renderWorld(ctx);
 
   entities.sort((a, b) => getSortY(a) - getSortY(b));
 
@@ -129,9 +113,8 @@ export const initializeGame = async (
   window.addEventListener("keyup", handleKeyUp);
   window.addEventListener("blur", handleLostFocus);
   document.addEventListener("visibilitychange", handleLostFocus);
-
+  generateVariations();
   render(ctx);
-
   return;
 };
 
@@ -155,3 +138,38 @@ export const stopGame = () => {
 };
 
 export const pause = () => {};
+
+const updateWorld = (dt: number) => {
+  entities.forEach((entity) => {
+    if (entity.controler === "player") {
+      const processPlayer = (dt: number) => {
+        let velocityX = 0;
+        let velocityY = 0;
+
+        player.state = "idle";
+        if (isActionHeld("moveUp")) {
+          player.state = "walk";
+          velocityY -= 1;
+        }
+        if (isActionHeld("moveDown")) {
+          player.state = "walk";
+          velocityY += 1;
+        }
+        if (isActionHeld("moveLeft")) {
+          player.state = "walk";
+          velocityX -= 1;
+        }
+        if (isActionHeld("moveRight")) {
+          player.state = "walk";
+          velocityX += 1;
+        }
+        moveEntity(player, dt, velocityX, velocityY);
+      };
+      processPlayer(dt);
+    } else if (entity.controler === "ai") {
+      // process ai
+    }
+
+    animateEntity(entity, dt);
+  });
+};

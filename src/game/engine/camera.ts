@@ -3,7 +3,7 @@ import { ENTITY_DEFS } from "../entities/definitions";
 import { clamp } from "../helpers";
 import { viewport, player } from "../state";
 import type { Camera, Size } from "../types";
-import { world } from "../world/world";
+import { world } from "../world";
 
 export const getDeadzone = (camera: Camera, viewport: Size) => {
   const deadzoneMarginX = viewport.width * (DEADZONE_MARGIN_PERCENTAGE * 0.01);
@@ -17,7 +17,7 @@ export const getDeadzone = (camera: Camera, viewport: Size) => {
 };
 
 export const checkForOvershoot = () => {
-  const hitbox = ENTITY_DEFS[player.type].hitbox;
+  const hitbox = ENTITY_DEFS[player.id].hitbox;
   const deadzone = getDeadzone(world.camera, viewport.internalSize);
 
   const dLeftEdge = deadzone.x;
@@ -50,15 +50,12 @@ export const checkForOvershoot = () => {
 };
 
 export const clampCameraToWorld = () => {
-    world.camera.x = clamp(
-      world.camera.x,
-      0,
-      world.sizeInPx.width - viewport.internalSize.width,
-    );
-    world.camera.y = clamp(
-      world.camera.y,
-      0,
-      world.sizeInPx.height - viewport.internalSize.height,
-    );
-  };
+  const maxX = Math.max(0, world.sizeInPx.width - viewport.internalSize.width);
+  const maxY = Math.max(
+    0,
+    world.sizeInPx.height - viewport.internalSize.height,
+  );
 
+  world.camera.x = clamp(world.camera.x, 0, maxX);
+  world.camera.y = clamp(world.camera.y, 0, maxY);
+};

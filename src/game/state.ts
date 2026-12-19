@@ -1,47 +1,42 @@
-import type { Entity } from "./types";
+import type { Entity, PlayerResources } from "./types";
 
 export const player: Entity = {
-  type: "beaver",
+  id: "boar",
   x: 100,
   y: 100,
   facingDirection: "right",
-  resources: {
-    wood: 0,
-    food: 0,
-  },
+  state: "idle",
+  controler: "player",
+  frameIndex: 0,
+  elapsedTime: 0,
+};
+
+export const fox: Entity = {
+  id: "fox",
+  state: "idle",
+  controler: "ai",
+  x: 200,
+  y: 200,
+  frameIndex: 0,
+  elapsedTime: 0,
 };
 
 export const tree: Entity = {
-  type: "tree",
-  x: 200,
-  y: 200,
+  id: "tree",
+  state: "idle",
+  x: 250,
+  y: 250,
+  frameIndex: 0,
+  elapsedTime: 0,
 };
 
-export const tree2: Entity = {
-  type: "tree",
-  x: 248,
-  y: 200,
+export const playersResources: PlayerResources = {
+  sticks: 0,
+  mud: 0,
+  food: 0,
 };
 
-export const tree3: Entity = {
-  type: "tree",
-  x: 224,
-  y: 248,
-};
-
-export const branch: Entity = {
-  type: "branch",
-  x: 100,
-  y: 100,
-};
-
-export const trunk: Entity = {
-  type: "trunk",
-  x: 258,
-  y: 200,
-};
-
-export const entities: Entity[] = [player, tree, branch, trunk, tree2, tree3];
+export const entities: Entity[] = [player, fox, tree];
 
 export const viewport = {
   canvasScale: 1,

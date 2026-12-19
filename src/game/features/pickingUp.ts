@@ -1,17 +1,24 @@
 import { ENTITY_DEFS } from "../entities/definitions";
-import { entities } from "../state";
-import type { Entity, EntityDef } from "../types";
+import { entities, playersResources } from "../state";
+import type { Entity, EntityDef, Resource } from "../types";
 
 export const pickUpItem = (actor: Entity, target: Entity) => {
-    console.log("picking up works")
-  const definition: EntityDef = ENTITY_DEFS[target.type];
-  const { resourceType } = definition;
+  const definition: EntityDef = ENTITY_DEFS[target.id];
+  const { resourcesDropped } = definition;
 
-  if (actor.resources && resourceType) {
-    // only for now since i cant make the disctinction from the entities that can pickup items
-    actor.resources[resourceType] += 1;
+  if (resourcesDropped) {
+    const resourcesEntries = Object.entries(resourcesDropped) as [
+      Resource,
+      number,
+    ][];
+
+    for (const [resourceName, resourceCount] of resourcesEntries) {
+      playersResources[resourceName] += resourceCount;
+    }
+
     const indexToRemove = entities.findIndex((entity) => entity === target);
     entities.splice(indexToRemove, 1);
-    console.log("actors wood count: ", actor.resources.wood)
+    
+    console.log("players resources count: ", playersResources);
   }
 };

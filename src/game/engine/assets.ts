@@ -1,16 +1,15 @@
+import { TERRAIN } from "../constants";
 import type {
+  imageIdentifiers,
   LoadedSprites,
   LoadedTiles,
-  SpriteName,
-  SpritesStorage,
-  SpriteState,
-  SpriteToLoad,
-  TileId,
-  TilesStorage,
+  SpritesToLoad,
+  TerrainId,
   TilesToLoad,
 } from "../types";
 
 export let loadedSprites: LoadedSprites;
+
 export let loadedTiles: LoadedTiles;
 
 const loadImage = async (src: string) => {
@@ -30,77 +29,44 @@ export const initializeAssets = async () => {
 };
 
 export const loadTiles = async () => {
-  const tilesStorage: TilesStorage = {};
+  const tilesStorage: Partial<Record<TerrainId, HTMLImageElement>> = {};
 
-  const tileEntries = Object.entries(tilesToLoadMap) as [string, string[]][];
+  const terrainIds = Object.values(TERRAIN);
 
-  for (const [id, fileNames] of tileEntries) {
-    const tileId = Number(id) as TileId;
-    tilesStorage[tileId] ??= {};
+  for (const terrainId of terrainIds) {
+    const fileName = tilesToLoadMap[terrainId];
+    const image = await loadImage(fileName);
 
-    for (const fileName of fileNames) {
-      const image = await loadImage(
-        `/assets/tiles/${fileName}.png`
-      )
-
-      tilesStorage[tileId][fileName] = image;
-    }
+    tilesStorage[terrainId] = image;
   }
-
   return tilesStorage as LoadedTiles;
 };
+
 export const loadImages = async () => {
-  const spritesStorage: SpritesStorage = {};
+  const spritesStorage: Partial<Record<imageIdentifiers, HTMLImageElement>> =
+    {};
 
-  const spriteEntries = Object.entries(spritesToLoadMap) as [
-    SpriteName,
-    (typeof spritesToLoadMap)[SpriteName],
-  ][];
+  const imagesEntries = Object.entries(spritesToLoad) as [string, string][];
 
-  for (const [spriteName, states] of spriteEntries) {
-    const stateEntries = Object.entries(states) as [SpriteState, string[]][];
+  for (const [imageId, fileName] of imagesEntries) {
+    const image = await loadImage(fileName);
 
-    for (const [stateName, fileNames] of stateEntries) {
-      for (const fileName of fileNames) {
-        const image = await loadImage(
-          `/assets/sprites/${spriteName}/${fileName}.png`,
-        );
-
-        spritesStorage[spriteName] ??= {};
-        spritesStorage[spriteName][stateName] ??= {};
-        spritesStorage[spriteName][stateName][fileName] = image;
-      }
-    }
+    spritesStorage[imageId] = image;
   }
 
   return spritesStorage as LoadedSprites;
 };
 
-export const spritesToLoadMap = {
-  beaver: {
-    idle: [
-      "beaver-idle-up",
-      "beaver-idle-down",
-      "beaver-idle-right",
-      "beaver-idle-left",
-    ],
-    animate: [],
-  },
-  tree: {
-    idle: ["tree-idle"],
-    animate: [],
-  },
-  branch: {
-    idle: ["branch-idle"],
-    animate: [],
-  },
-  trunk: {
-    idle: ["trunk-idle"],
-    animate: [],
-  },
-} as const satisfies SpriteToLoad;
+export const spritesToLoad: SpritesToLoad = {
+  "fox.idle": "assets/sprites/fox/idle.png",
+  "boar.idle": "assets/sprites/boar/idle.png",
+  "boar.walk": "assets/sprites/boar/walk.png",
+  "tree.idle": "assets/sprites/tree/tree-complete.png",
+  "trunk.idle": "assets/sprites/tree/tree-chopped.png",
+  "branch.idle": "assets/sprites/branch/branch.png",
+} as const;
 
 export const tilesToLoadMap = {
-  0: ["water-2"],
-  1: ["water-1"],
+  1: "assets/tiles/grass.png",
+  0: "assets/tiles/water.png",
 } as const satisfies TilesToLoad;

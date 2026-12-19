@@ -1,7 +1,7 @@
 import { ENTITY_DEFS } from "../entities/definitions";
 import { clamp } from "../helpers";
 import type { Entity, EntityDef } from "../types";
-import { world } from "../world/world";
+import { world } from "../world";
 import { checkCollision } from "./collisions";
 
 export const moveEntity = (
@@ -10,7 +10,7 @@ export const moveEntity = (
   velocityX: number,
   velocityY: number,
 ) => {
-  const definition: EntityDef = ENTITY_DEFS[entity.type];
+  const definition: EntityDef = ENTITY_DEFS[entity.id];
   const { speed, hitbox } = definition;
   if (!speed) return;
 

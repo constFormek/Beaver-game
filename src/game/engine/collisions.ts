@@ -8,7 +8,7 @@ export const checkCollision = (entity: Entity): boolean => {
   return entities.some((entityToCheck) => {
     if (entity === entityToCheck) return false;
 
-    const definition: EntityDef = ENTITY_DEFS[entityToCheck.type];
+    const definition: EntityDef = ENTITY_DEFS[entityToCheck.id];
     const { solid } = definition;
 
     if (!solid) return false; 
@@ -20,7 +20,7 @@ export const checkCollision = (entity: Entity): boolean => {
 };
 
 export const getHitbox = (entity: Entity) => {
-  const { scale, hitbox } = ENTITY_DEFS[entity.type];
+  const { scale, hitbox } = ENTITY_DEFS[entity.id];
   const edges = {
     left: entity.x + hitbox.offsetX * scale,
     right: entity.x + hitbox.offsetX * scale + hitbox.width * scale,

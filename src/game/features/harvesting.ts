@@ -17,19 +17,23 @@ export const harvestTree = (actor: Entity, target: Entity) => {
   pressesCount += 1;
 
   if (pressesCount === requiredPresses) {
-    target.type = "trunk";
+    target.id = "trunk";
 
     const branch: Entity = {
-      type: "branch",
+      id: "branch",
       x: target.x - 50,
       y: target.y,
+      state: "idle",
+      frameIndex: 0,
+      elapsedTime: 0,
     };
 
     entities.push(branch);
 
     resetHarvesting();
   }
-};
+}
+
 
 export const updateHarvesting = (dt: number) => {
   if (!harvestingTarget) return;

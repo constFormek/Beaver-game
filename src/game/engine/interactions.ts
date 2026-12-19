@@ -21,9 +21,9 @@ export const getInteractableObjects = (entity: Entity) => {
   const entitysRectangle = getHitbox(entity);
 
   const interactableEntities = entities.filter((e) => {
-    const definition: EntityDef = ENTITY_DEFS[e.type];
-    const { interaction } = definition;
-    if (e === entity || !interaction) return false;
+    const definition: EntityDef = ENTITY_DEFS[e.id];
+    const { interactions } = definition;
+    if (e === entity || !interactions) return false;
 
     const eRectangle = getInteractionZone(e);
     return doesOverlap(entitysRectangle, eRectangle);
@@ -56,7 +56,7 @@ export const getDistanceBetweenEntities = (a: Entity, b: Entity) => {
   );
 };
 
-export const interactions = {
+export const interactionHandlers = {
   harvest: harvestTree,
   pickUp: pickUpItem
 };
