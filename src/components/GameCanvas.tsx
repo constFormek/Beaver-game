@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useCallback } from "react";
 import { initializeGame, startGame, stopGame } from "../game/engine/engine";
 import type { AppState } from "../App";
 
@@ -10,6 +10,12 @@ const GameCanvas = ({ attempt, setAppState }: GameCanvasProps) => {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  const handleGameEnd = useCallback(
+    (endCondition: "win" | "lose") => {
+      setAppState(endCondition);
+    },
+    [setAppState],
+  );
   useEffect(() => {
     if (attempt === 0) return;
 
@@ -25,7 +31,9 @@ const GameCanvas = ({ attempt, setAppState }: GameCanvasProps) => {
         await initializeGame(canvas, wrapper);
         if (cancelled) return;
         setAppState("playing");
-        startGame();
+        startGame((endCondition: "win" | "lose") =>
+          handleGameEnd(endCondition),
+        );
       } catch (error) {
         if (cancelled) return;
         console.error("Game initialization failed: ", error);
@@ -38,9 +46,9 @@ const GameCanvas = ({ attempt, setAppState }: GameCanvasProps) => {
     return () => {
       cancelled = true;
       stopGame();
-      setAppState("menu")
+      setAppState("menu");
     };
-  }, [attempt, setAppState]);
+  }, [attempt, setAppState, handleGameEnd]);
 
   return (
     <div

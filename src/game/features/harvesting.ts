@@ -1,13 +1,17 @@
+import { ENTITY_DEFS } from "../entities/definitions";
+import type { EntityDef, EntityInstance } from "../entities/types";
 import { entities } from "../state";
-import type { Entity } from "../types";
 
 let pressesCount = 0;
 let timeSinceLastPress = 0;
-let harvestingTarget: Entity | null = null;
-const requiredPresses = 5;
+let harvestingTarget: EntityInstance | null = null;
 const maxPressIntervalInSeconds = 0.6;
 
-export const harvestTree = (actor: Entity, target: Entity) => {
+export const harvest = (_actor: EntityInstance, target: EntityInstance) => {
+  const definition: EntityDef = ENTITY_DEFS[target.kind];
+  const config = definition.interactions?.harvest;
+  if (!config) return;
+
   if (harvestingTarget !== target) {
     harvestingTarget = target;
     pressesCount = 0;
@@ -16,24 +20,20 @@ export const harvestTree = (actor: Entity, target: Entity) => {
   timeSinceLastPress = 0;
   pressesCount += 1;
 
-  if (pressesCount === requiredPresses) {
-    target.id = "trunk";
+  if (pressesCount === config.requiredPresses) {
+    target.kind = config.transformsInto;
 
-    const branch: Entity = {
-      id: "branch",
+    const dropEntity: EntityInstance = {
+      kind: config.drop,
       x: target.x - 50,
       y: target.y,
-      state: "idle",
-      frameIndex: 0,
-      elapsedTime: 0,
     };
 
-    entities.push(branch);
+    entities.push(dropEntity);
 
     resetHarvesting();
   }
-}
-
+};
 
 export const updateHarvesting = (dt: number) => {
   if (!harvestingTarget) return;

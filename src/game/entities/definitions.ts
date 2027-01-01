@@ -1,125 +1,110 @@
 import { TERRAIN } from "../constants";
-import type {
-  EntityDef,
-  SpriteDef,
-  SpriteNames,
-  TerrainId,
-  TileDef,
-} from "../types";
+import type { TileDef } from "../types";
+import type { TerrainId } from "../world/types";
 
-// HARDCODED DATA DECIDING HOW AN ENTITY SHOULD LOOK LIKE (all tress, foxes, etc.)
-export const SPRITE_DEFS = {
-  boar: {
-    directions: {
-      down: 0,
-      up: 1,
-      left: 2,
-      right: 3,
-    },
-    frame: {
-      width: 32,
-      height: 32,
-    },
-    animations: {
-      idle: {
-        fps: 4,
-        frames: 4,
-        imageId: "boar.idle",
-      },
-      walk: {
-        fps: 8,
-        frames: 4,
-        imageId: "boar.walk",
-      },
-    },
-  },
-  fox: {
-    frame: {
-      width: 32,
-      height: 32,
-    },
-    animations: {
-      idle: {
-        fps: 6,
-        frames: 4,
-        imageId: "fox.idle",
-      },
-    },
-  },
-  tree: {
-    frame: {
-      width: 32,
-      height: 64,
-    },
-    animations: {
-      idle: {
-        fps: 0,
-        frames: 0,
-        imageId: "tree.idle",
-      },
-    },
-  },
-  trunk: {
-    frame: {
-      width: 32,
-      height: 96,
-    },
-    animations: {
-      idle: {
-        fps: 0,
-        frames: 0,
-        imageId: "trunk.idle",
-      },
-    },
-  },
-  branch: {
-    frame: {
-      width: 16,
-      height: 16,
-    },
-    animations: {
-      idle: {
-        fps: 0,
-        frames: 0,
-        imageId: "branch.idle",
-      },
-    },
-  },
-} satisfies Record<SpriteNames, SpriteDef>;
+import type { EntityDef } from "./types";
 
-// HARDCODED DATA DECIDING HOW EACH CHARACTER SHOULD REACT TO THE WORLD (all trees, foxes)
+type DamDef = EntityDef & {
+  maxDurability: number;
+};
+
+const damDef = {
+  sprite: "dam",
+  maxDurability: 100,
+  scale: 1,
+  solid: true,
+  hitbox: { offsetX: 10, offsetY: 18, width: 13, height: 10 },
+  interactions: {
+    repair: {
+      requiredAmount: 1,
+      requiredItem: "branch",
+      durabilityRestored: 20,
+    },
+  },
+} satisfies DamDef;
+
 export const ENTITY_DEFS = {
-  boar: {
+  beaver: {
+    sprite: "beaver",
     hitbox: { offsetX: 10, offsetY: 18, width: 13, height: 10 },
     scale: 1,
     solid: true,
     speed: 100,
   },
-  fox: {
+  wolf: {
+    sprite: "wolf",
     hitbox: { offsetX: 10, offsetY: 18, width: 10, height: 8 },
     scale: 1,
     solid: true,
+    combat: {
+      maxHealth: 150,
+      attackDamage: 20,
+    }
   },
   tree: {
-    hitbox: { offsetX: 2, offsetY: 34, width: 24, height: 10 },
-    scale: 2,
+    sprite: "tree",
+    hitbox: { offsetX: 28, offsetY: 50, width: 7, height: 14 },
+    scale: 1,
     solid: true,
-    interactions: ["harvest"],
+    interactions: {
+      harvest: {
+        transformsInto: "trunk",
+        requiredPresses: 5,
+        drop: "branch",
+      },
+    },
   },
   trunk: {
+    sprite: "trunk",
     hitbox: { offsetX: 2, offsetY: 34, width: 24, height: 10 },
     scale: 1,
     solid: true,
   },
   branch: {
+    sprite: "branch",
     hitbox: { offsetX: 2, offsetY: 5, width: 5, height: 5 },
     scale: 1,
-    interactions: ["pickUp"],
-    resourcesDropped: {
-      sticks: 1,
+    interactions: {
+      pickUp: {
+        resourceType: "sticks",
+        amount: 1,
+      },
+    },
+  },
+  berries: {
+    sprite: "berries",
+    hitbox: { offsetX: 2, offsetY: 5, width: 5, height: 5 },
+    scale: 1,
+    interactions: {
+      pickUp: {
+        resourceType: "food",
+        amount: 5,
+      },
+    },
+  },
+  bush: {
+    sprite: "bush",
+    hitbox: { offsetX: 1, offsetY: 1, width: 5, height: 5 },
+    scale: 1,
+    solid: true,
+  },
+  dam: damDef,
+  berryBush: {
+    sprite: "berryBush",
+    hitbox: { offsetX: 1, offsetY: 1, width: 5, height: 5 },
+    scale: 1,
+    solid: true,
+    interactions: {
+      harvest: {
+        transformsInto: "bush",
+        requiredPresses: 5,
+        drop: "berries",
+      },
     },
   },
 } satisfies Record<string, EntityDef>;
+
+export type EntityKind = keyof typeof ENTITY_DEFS;
 
 export const TILE_DEFS = {
   [TERRAIN.grass]: {
@@ -133,8 +118,24 @@ export const TILE_DEFS = {
   [TERRAIN.water]: {
     variations: 2,
     dimensions: {
-      width: 64,
-      height: 64,
+      width: 32,
+      height: 32,
+    },
+    animationFrames: 1,
+  },
+  [TERRAIN.sand]: {
+    variations: 1,
+    dimensions: {
+      width: 32,
+      height: 32,
+    },
+    animationFrames: 1,
+  },
+  [TERRAIN.mud]: {
+    variations: 1,
+    dimensions: {
+      width: 32,
+      height: 32,
     },
     animationFrames: 1,
   },

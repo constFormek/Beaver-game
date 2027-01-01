@@ -2,7 +2,7 @@ import "./App.css";
 import GameCanvas from "./components/GameCanvas";
 import { useState } from "react";
 
-export type AppState = "menu" | "loading" | "playing" | "error";
+export type AppState = "menu" | "loading" | "playing" | "error" | "lose" | "win";
 
 function App() {
   const [appState, setAppState] = useState<AppState>("menu");

@@ -1,14 +1,17 @@
-import { SPRITE_DEFS } from "../entities/definitions";
-import type { Entity, SpriteDef } from "../types";
+import { ENTITY_DEFS } from "../entities/definitions";
+import type { AnimatedEntity } from "../entities/types";
+import { getSpriteDef, type SpriteDef } from "../sprite-defs";
 
-export const animateEntity = (entity: Entity, dt: number) => {
 
-  const spriteDef: SpriteDef = SPRITE_DEFS[entity.id];
+export const animateEntity = (entity: AnimatedEntity, dt: number) => {
+  const spriteName = ENTITY_DEFS[entity.kind].sprite;
+  const spriteDef: SpriteDef = getSpriteDef(spriteName);
+  if (spriteDef.type === "static") return;
+
   const { animations } = spriteDef;
 
-  const frames = animations[entity.state]?.frames;
-  const fps = animations[entity.state]?.fps;
-  if (!frames || !fps) return;
+  const { frames, fps } = animations[entity.state] ?? animations.idle;
+  if (frames <= 0 || fps <= 0) return;
 
   entity.elapsedTime += dt;
 
